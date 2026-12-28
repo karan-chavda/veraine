@@ -1,0 +1,149 @@
+.resort {
+  scroll-margin-top: 74px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #eeeae2;
+  align-items: center;
+}
+.editorial {
+  position: relative;
+  color: white;
+}
+.editorial img {
+  aspect-ratio: 4/5;
+}
+.hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.hotspot:before,
+.hotspot:after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  transition:
+    transform 0.4s,
+    background 0.4s;
+}
+.hotspot:before {
+  width: 29px;
+  height: 29px;
+  border: 1px solid #fffd;
+  background: #38251429;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 1px 10px #23180c22;
+}
+.hotspot:after {
+  width: 9px;
+  height: 9px;
+  background: white;
+}
+.hotspot[aria-pressed="true"]:before {
+  background: #fff;
+  transform: scale(1.15);
+}
+.hotspot[aria-pressed="true"]:after {
+  background: var(--ink);
+}
+.outfit-nav {
+  position: absolute;
+  bottom: 5%;
+  left: 6%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #26180d55;
+  border: 1px solid #fff6;
+  backdrop-filter: var(--glass);
+  border-radius: 50px;
+}
+.outfit-nav button {
+  width: 44px;
+  height: 44px;
+}
+.outfit-nav span {
+  font-size: 10px;
+}
+.styling,
+.spotlight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.styling h2 {
+  font-size: 5vw;
+  margin: 1vw 0 2vw;
+}
+.styling .eyebrow {
+  color: #6b5947;
+  letter-spacing: 0.22em;
+  font-size: 10px;
+}
+.spotlight {
+  gap: 1.4vw;
+  font-size: clamp(14px, 1.2vw, 22px);
+}
+.spotlight img {
+  width: 20vw;
+  aspect-ratio: 4/5;
+  transition: transform 0.6s;
+}
+.spotlight:hover img {
+  transform: scale(1.025);
+}
+.spotlight small {
+  display: block;
+  color: #675f54;
+  margin-top: 5px;
+}
+.spotlight .line-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  padding: 6px 0;
+}
+.styling .underline {
+  margin-top: 2vw;
+  color: #615649;
+  font-size: 12px;
+}
+@media (max-width: 740px) {
+  .resort {
+    grid-template-columns: 1fr;
+  }
+  .styling {
+    padding: 28px var(--margin) 34px;
+  }
+  .styling h2 {
+    font-size: clamp(36px, 10vw, 54px);
+    margin: 10px 0 20px;
+  }
+  .spotlight {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    text-align: left;
+    gap: 8px 20px;
+    width: min(100%, 355px);
+    border-block: 1px solid #ccc3b6;
+    padding: 14px 0;
+  }
+  .spotlight img {
+    width: 80px;
+    grid-row: span 2;
+  }
+  .spotlight > span {
+    align-self: end;
+  }
+  .spotlight .line-link {
+    justify-self: start;
+    font-size: 10px;
+    align-self: start;
+  }
+  .styling .underline {
+    margin-top: 24px;
+  }
+}

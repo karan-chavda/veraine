@@ -2,6 +2,12 @@ import React, { useState } from "react";
 import { ChevronRight, ChevronLeft, Plus, X } from "lucide-react";
 
 const second = {
+  9: "terrace",
+  10: "terrace",
+  18: "terrace",
+  11: "port",
+  13: "port",
+  24: "port",
   1: "autumn",
   2: "detail-2",
   3: "detail-3",

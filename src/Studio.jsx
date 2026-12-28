@@ -6,13 +6,16 @@ export default function Studio({ products, initial, addLook, user }) {
   const find = (id) => products.find((p) => p.id === id);
   const entry = (id) => ({
     id,
-    size: find(id).sizes.includes("M") ? "M" : "One size",
+    size: find(id).sizes.includes("M")
+      ? "M"
+      : find(id).sizes[Math.floor(find(id).sizes.length / 2)],
   });
   const template = { name: "Riviera evening", items: [4, 5, 2].map(entry) };
   const [draft, set] = useState(
     initial ? { name: initial.name, items: initial.ids.map(entry) } : template,
   );
   const [looks, setLooks] = useState([]);
+  const [section, pick] = useState(find(draft.items[0].id).category);
   const [tab, setTab] = useState("edit");
   const [busy, working] = useState(true);
   const [confirm, ask] = useState("");
@@ -143,19 +146,32 @@ export default function Studio({ products, initial, addLook, user }) {
               Choose up to four pieces. Tap a photo in the collage to make it
               the cover.
             </p>
-            <div className="swatches">
-              {products.map((p) => (
+            <div className="studio-categories">
+              {["Women", "Men", "Accessories"].map((c) => (
                 <button
-                  key={p.id}
-                  aria-label={p.name}
-                  title={p.name}
-                  aria-pressed={draft.items.some((i) => i.id === p.id)}
-                  onClick={() => toggle(p.id)}
+                  key={c}
+                  aria-pressed={section === c}
+                  onClick={() => pick(c)}
                 >
-                  <img src={photo(p)} alt="" />
-                  <Check size={14} />
+                  {c}
                 </button>
               ))}
+            </div>
+            <div className="swatches">
+              {products
+                .filter((p) => p.category === section)
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    aria-label={p.name}
+                    title={p.name}
+                    aria-pressed={draft.items.some((i) => i.id === p.id)}
+                    onClick={() => toggle(p.id)}
+                  >
+                    <img src={photo(p)} alt="" />
+                    <Check size={14} />
+                  </button>
+                ))}
             </div>
             {draft.items.map((i) => (
               <div className="piece" key={i.id}>

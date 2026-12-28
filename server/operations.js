@@ -5,14 +5,19 @@ import { parseBody, permitted, digest } from "./session.js";
 export const shopKey = "store/operations";
 export async function readStore(store) {
   const { data, etag } = await store.read(shopKey);
+  // Keep live merchandising changes as the static collection grows.
+  const saved = new Map(data?.products.map((p) => [p.id, p]));
+  const catalog = products.map((piece) => {
+    const original = saved.get(piece.id);
+    return original
+      ? { ...piece, price: original.price, stock: original.stock }
+      : piece;
+  });
   return {
-    state: data ?? {
-      revision: 0,
-      products: products.map((p, i) => ({
-        ...p,
-        stock: [8, 6, 14, 4, 16, 7, 9, 12][i],
-      })),
-      orders: [],
+    state: {
+      revision: data?.revision ?? 0,
+      products: catalog,
+      orders: data?.orders ?? [],
     },
     etag,
   };

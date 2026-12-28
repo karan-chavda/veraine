@@ -1,3 +1,4 @@
+import { matches as matchesPiece } from "../shared/browse.js";
 import { products as fallback } from "./catalog.js";
 import { readStore } from "./operations.js";
 export function catalog(store) {
@@ -16,14 +17,21 @@ export function catalog(store) {
       products = fallback;
       res.setHeader("X-Catalog", "fallback");
     }
-    const matches = products.filter(
-      (p) =>
-        (!category || p.category.toLowerCase() === category.toLowerCase()) &&
-        [p.name, p.category, p.color, p.material]
-          .join(" ")
-          .toLowerCase()
-          .includes(query),
-    );
+    const maxPrice = params.get("maxPrice");
+    if (
+      maxPrice &&
+      (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) <= 0)
+    )
+      return res.status(400).json({ error: "Enter a positive maximum price." });
+    const filters = {
+      category,
+      q: query,
+      type: params.get("type"),
+      size: params.get("size"),
+      maxPrice,
+      inStock: params.get("inStock") === "true",
+    };
+    const matches = products.filter((p) => matchesPiece(p, filters));
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ products: matches, currency: "INR" });
   };

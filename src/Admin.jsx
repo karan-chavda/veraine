@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { money, photo, request } from "./api";
 import { applyChange, stages } from "../shared/operations";
-import { ArrowLeft, ArrowRight, RotateCw } from "lucide-react";
+import { ArrowRight, RotateCw } from "lucide-react";
 function example(products) {
   return {
     revision: 0,
@@ -26,6 +26,7 @@ function example(products) {
 export default function Admin({ products, refresh }) {
   const [data, set] = useState(() => example(products));
   const [key, setKey] = useState("");
+  const [search, setSearch] = useState("");
   const [section, go] = useState("Inventory");
   const [busy, working] = useState(false);
   const [note, say] = useState("");
@@ -71,6 +72,12 @@ export default function Admin({ products, refresh }) {
   const value = data.orders
     .filter((o) => o.status !== "Cancelled")
     .reduce((n, o) => n + o.total, 0);
+  const inventory = data.products.filter((p) =>
+    [p.name, p.color, p.category, p.type]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   return (
     <div className="operations">
       <div className="pair">
@@ -152,8 +159,25 @@ export default function Admin({ products, refresh }) {
             </small>
           )}
           {note && <p role="status">{note}</p>}
+          {section === "Inventory" && (
+            <>
+              <label className="field">
+                Find a piece
+                <input
+                  type="search"
+                  placeholder="Name, colour or category"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    choose(null);
+                  }}
+                />
+              </label>
+              {!inventory.length && <p>No matching pieces.</p>}
+            </>
+          )}
           {section === "Inventory" ? (
-            data.products.map((p) => (
+            inventory.map((p) => (
               <div className="stock-row" key={p.id}>
                 <img src={photo(p)} alt="" />
                 {edit === p.id ? (

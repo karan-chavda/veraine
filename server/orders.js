@@ -13,7 +13,7 @@ export function checkout(store) {
     if (!req.headers["content-type"]?.startsWith("application/json"))
       return fail(415, "Send JSON.");
     const body = parseBody(req);
-    if (!quote(body?.items))
+    if (!Array.isArray(body?.items))
       return fail(422, "Check your items, sizes and quantities.");
     try {
       const { state, etag } = await readStore(store);

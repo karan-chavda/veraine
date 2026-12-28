@@ -212,11 +212,108 @@ small,
   top: 11px;
   pointer-events: none;
 }
-.filters {
+
+.catalog-tools,
+.refine-tools,
+.filters,
+.studio-categories {
   display: flex;
+  align-items: center;
+}
+.catalog-tools {
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.filters {
   gap: 24px;
-  margin: 0 0 24px;
   color: var(--muted);
+}
+.refine-tools {
+  gap: 18px;
+  font-size: 13px;
+}
+.refine-tools span {
+  color: var(--muted);
+}
+.refine-tools button {
+  min-height: 34px;
+}
+.refine fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 24px;
+  min-width: 0;
+}
+.refine legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.refine fieldset div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.refine fieldset button {
+  font-size: 13px;
+  min-width: 42px;
+  border: 1px solid #cdc8bf;
+  padding: 9px 13px;
+}
+.refine fieldset button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.refine label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 24px;
+}
+.refine input {
+  accent-color: var(--ink);
+  margin: 0;
+  width: 17px;
+  height: 17px;
+}
+.studio-categories {
+  gap: 20px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.studio-categories button {
+  min-height: 30px;
+  border-bottom: 1px solid transparent;
+}
+.studio-categories [aria-pressed="true"] {
+  color: var(--ink);
+  border-color: currentColor;
+}
+.sizes:has(button:nth-child(6)) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 740px) {
+  .catalog-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  .refine-tools {
+    border-top: 1px solid var(--rule);
+    padding-top: 7px;
+  }
+  .refine-tools span {
+    margin-right: auto;
+  }
+  .filters {
+    justify-content: space-between;
+  }
 }
 .filters button {
   padding: 6px 0;
@@ -816,42 +913,6 @@ nav button:hover:after {
 .heart svg {
   stroke-width: 1.3;
 }
-.atelier {
-  display: grid;
-  grid-template-columns: 1.04fr 1fr;
-  align-items: center;
-  background: #eeeae2;
-  text-align: center;
-}
-.fabric {
-  position: relative;
-}
-.fabric img:first-child {
-  height: 44vw;
-}
-.fabric img + img {
-  width: 43%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border: 7px solid var(--paper);
-  box-shadow: 0 25px 50px #43261044;
-}
-.atelier .eyebrow {
-  letter-spacing: 0.28em;
-  font-size: 10px;
-}
-.atelier h2 {
-  font-size: 4.9vw;
-  margin: 26px 0 18px;
-}
-.atelier p {
-  max-width: 333px;
-  margin: 0 auto 20px;
-  color: #655d50;
-  line-height: 1.7;
-}
 .duo {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -891,14 +952,32 @@ nav button:hover:after {
 footer {
   background: #1e1d19;
   color: #f2ede4;
-  padding: 62px var(--margin) 26px;
+  padding: 42px var(--margin) 24px;
+}
+
+.foot-nav {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  align-items: start;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.foot-nav nav {
+  display: grid;
+  gap: 0;
+  justify-items: start;
+}
+.foot-nav nav button {
+  padding: 9px 0;
+}
+.foot-nav > button {
+  min-height: 34px;
+  justify-self: end;
 }
 footer .wordmark {
-  display: block;
-  text-align: center;
-  font-size: 14vw;
-  letter-spacing: 0.105em;
-  margin: 5vw 0 4vw;
+  font-size: clamp(26px, 2.2vw, 32px);
+  justify-self: start;
+  padding: 0;
 }
 footer .fine {
   padding-top: 24px;
@@ -907,7 +986,7 @@ footer .fine {
   color: #ccc5b7;
   font-size: 10px;
 }
-footer button {
+footer .foot-nav > button {
   font-size: 13px;
 }
 .cta {
@@ -1366,9 +1445,6 @@ dialog:is(.product-modal, .studio-modal, .admin-modal)[open] {
   .product .pair span + span {
     font-size: 13px;
   }
-  footer .foot-nav {
-    flex-wrap: wrap;
-  }
   .cover {
     object-position: 60% top;
   }
@@ -1412,16 +1488,6 @@ dialog:is(.product-modal, .studio-modal, .admin-modal)[open] {
   }
   .swatches img {
     object-position: 50% 17%;
-  }
-  .atelier h2 {
-    font-size: 5.6vw;
-  }
-  .atelier p {
-    font-size: 13px;
-    padding: 0 16px;
-  }
-  .foot-nav nav {
-    gap: 16px;
   }
   .fine {
     flex-wrap: wrap;
@@ -1573,20 +1639,6 @@ dialog:is(.product-modal, .studio-modal, .admin-modal)[open] {
   .grid {
     gap: 28px 3vw;
   }
-  .atelier {
-    display: flex;
-    flex-direction: column;
-  }
-  .fabric img:first-child {
-    height: 88vw;
-  }
-  .atelier > div + div {
-    padding: 40px 0;
-  }
-  .atelier h2 {
-    font-size: 11vw;
-    margin: 16px 0;
-  }
   .duo img {
     height: 77vw;
   }
@@ -1599,18 +1651,20 @@ dialog:is(.product-modal, .studio-modal, .admin-modal)[open] {
   footer {
     padding: 36px var(--margin) 26px;
   }
-  footer nav {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px !important;
-  }
+
   .foot-nav {
-    align-items: flex-start;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 10px;
+    margin-bottom: 22px;
   }
   .foot-nav > button {
-    width: 100%;
-    justify-content: start;
-    margin-top: 12px;
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 12px;
+  }
+  footer .wordmark {
+    font-size: 24px;
+    align-self: center;
   }
   footer .fine {
     font-size: 9px;
@@ -1620,9 +1674,7 @@ dialog:is(.product-modal, .studio-modal, .admin-modal)[open] {
     order: 3;
     width: 100%;
   }
-  footer .wordmark {
-    margin: 9vw 0;
-  }
+
   .inside {
     padding: 20px;
   }

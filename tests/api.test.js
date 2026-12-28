@@ -83,3 +83,81 @@ test("reject wrong HTTP method or body", async () => {
   );
   assert.equal(res.code, 422);
 });
+
+import { readStore, shopKey } from "../server/operations.js";
+test("older store snapshots retain prices, stock and orders while adding new pieces", async () => {
+  const store = localStore();
+  const orders = [{ reference: "DEMO", total: 5000 }];
+  const prior = products
+    .slice(0, 8)
+    .map(({ id, price, stock }) => ({ id, price, stock }));
+  prior[0].price = 5000;
+  prior[0].stock = 0;
+  store.write(shopKey, { products: prior, orders, revision: 3 });
+  const { state } = await readStore(store);
+  assert.equal(state.revision, 3);
+  assert.deepEqual(state.orders, orders);
+  assert.equal(state.products[0].price, 5000);
+  assert.equal(state.products[0].stock, 0);
+  assert.equal(state.products[0].type, "Outerwear");
+  assert.equal(state.products.length, 24);
+  for (const category of ["Women", "Men", "Accessories"])
+    assert.equal(
+      state.products.filter((p) => p.category === category).length,
+      8,
+    );
+  const res = response();
+  await catalog(store)(
+    { method: "GET", url: "/api/products?inStock=true" },
+    res,
+  );
+  assert.equal(res.data.products.length, 23);
+});
+test("combine footwear size, type and budget, and reject invalid budgets", async () => {
+  const res = response();
+  await getProducts(
+    {
+      method: "GET",
+      url: "/api/products?type=shoes&size=EU+40&maxPrice=20000",
+    },
+    res,
+  );
+  assert.deepEqual(
+    res.data.products.map((p) => p.id),
+    [19],
+  );
+  await getProducts(
+    { method: "GET", url: "/api/products?maxPrice=invalid" },
+    res,
+  );
+  assert.equal(res.code, 400);
+});
+test("checkout uses restocked amounts and enforces stock across size variants", async () => {
+  const store = localStore();
+  store.write(shopKey, {
+    products: [{ id: 4, price: 30000, stock: 7 }],
+    orders: [],
+    revision: 3,
+  });
+  const res = response();
+  for (const [quantity, expected] of [
+    [2, 200],
+    [3, 422],
+  ]) {
+    await createCheckout(store)(
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: {
+          items: [
+            { id: 4, size: "S", quantity: 5 },
+            { id: 4, size: "M", quantity },
+          ],
+        },
+      },
+      res,
+    );
+    assert.equal(res.code, expected);
+    if (expected === 200) assert.equal(res.data.total, 210000);
+  }
+});

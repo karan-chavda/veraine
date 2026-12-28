@@ -6,7 +6,7 @@
 
 **React 19 · Node.js 24 · REST · Vercel Functions · Private Blob storage · SQLite**
 
-An eight-piece fashion collection with a styling tool. Start from a campaign photograph, combine up to four pieces into a look and add the whole outfit to a shopping bag in one action. The fictional label uses AI-generated imagery and INR pricing. All checkouts are simulations.
+A [24-piece fashion collection](https://veraine-xi.vercel.app/#collection) with a styling tool. Start from a campaign photograph, combine up to four pieces into a look and add the whole outfit to a shopping bag in one action. The fictional label uses AI-generated imagery and INR pricing. All checkouts are simulations.
 
 ## Try the project
 
@@ -14,6 +14,9 @@ An eight-piece fashion collection with a styling tool. Start from a campaign pho
 2. Change a size and tap a photograph to move it onto the cover. Name the look, save it, reload the studio and open **My looks**. Edit or delete it to exercise the full CRUD flow.
 3. Try the **admin sandbox** without signing in. Edit a product’s stock or price and change a sample order’s status. Reset restores the catalog copy.
 4. For a cross-device test, create an account using a unique test password. Save a look while signed in, complete a demo checkout, then sign out and back in to check the order history. Guest looks are kept separate.
+
+5. Open [Shop the look](https://veraine-xi.vercel.app/#shop-the-look) and select the raffia tote in the photograph. Switch to the second outfit and choose a loafer size in the studio.
+6. Under **View all**, filter shoes to EU 40 with a ₹20,000 ceiling. Only the Sera slingbacks match the sample catalog.
 
 ## How it works
 
@@ -30,7 +33,7 @@ An eight-piece fashion collection with a styling tool. Start from a campaign pho
 
 | Route | Methods | Purpose |
 | --- | --- | --- |
-| [/api/products](https://veraine-xi.vercel.app/api/products?category=women&q=silk) | GET | Read and filter the catalog by category and query |
+| [/api/products](https://veraine-xi.vercel.app/api/products?category=women&q=silk) | GET | Read and filter the catalog by `category`, `q`, `type`, `size`, `maxPrice` (INR) and `inStock=true` |
 | `/api/looks` | GET, POST | List and create looks under the current guest or account |
 | `/api/looks/:id` | GET, PATCH, DELETE | Read, replace a look’s name and pieces, or remove it |
 | `/api/account` | GET, POST, PATCH, DELETE | Inspect the session, register, edit the profile or wishlist, and delete an account |

@@ -27,7 +27,10 @@ import Studio from "./Studio";
 import Account from "./Account";
 import Admin from "./Admin";
 import Gallery, { detailPhoto } from "./Gallery";
-import { UserRound, Bookmark, LayoutGrid } from "lucide-react";
+import { Refine } from "./Refine";
+import { matches, clearFilters } from "../shared/browse";
+import Resort from "./Resort";
+import { UserRound, Bookmark, SlidersHorizontal } from "lucide-react";
 const lineKey = (item) => item.id + "-" + item.size;
 
 function useSavedList(key) {
@@ -174,7 +177,10 @@ function App() {
   const [products, setProducts] = useState([]);
   const [failure, setFailure] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [category, setCategory] = useState("New In");
+  const [filters, setFilters] = useState(clearFilters);
+  const [category, setCategory] = useState(
+    location.hash === "#collection" ? "All" : "New In",
+  );
   const [sort, setSort] = useState("");
   const [screen, setScreen] = useState(() =>
     location.hash === "#admin"
@@ -272,6 +278,13 @@ function App() {
     if (screen === "Search") searchBox.current?.focus();
   }, [screen]);
 
+  useEffect(() => {
+    if (
+      products.length &&
+      ["#collection", "#shop-the-look"].includes(location.hash)
+    )
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [products.length]);
   const find = (id) => products.find((p) => p.id === id);
   const bag = cart.filter(
     (item) =>
@@ -285,20 +298,19 @@ function App() {
     (sum, item) => sum + item.quantity * find(item.id).price,
     0,
   );
+  const department = products.filter(
+    (p) => category === "All" || category === p.category,
+  );
   const filtered =
     category === "New In"
-      ? [4, 2, 3, 5].map(find).filter(Boolean)
-      : products.filter((p) => category === "All" || p.category === category);
+      ? [4, 10, 11, 5, 14, 19, 15, 17].map(find).filter(Boolean)
+      : department.filter((p) => matches(p, filters));
   if (sort)
     filtered.sort((a, b) =>
       sort === "low" ? a.price - b.price : b.price - a.price,
     );
-  const results = products.filter((p) =>
-    [p.name, p.category, p.color, p.material]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
+  const results = products.filter((p) => matches(p, { q: search }));
+  const filterCount = Object.values(filters).filter(Boolean).length;
   const close = () => {
     if (!pending) {
       if (location.hash)
@@ -309,6 +321,7 @@ function App() {
   };
   function shop(value) {
     setCategory(value);
+    setFilters(clearFilters);
     setSort("");
     close();
     requestAnimationFrame(() =>
@@ -486,7 +499,7 @@ function App() {
             setScreen("Shop the look");
           }}
         />
-        <section className="catalog" ref={catalog}>
+        <section id="collection" className="catalog" ref={catalog}>
           <div className="pair heading">
             <h2>
               {category === "New In" ? (
@@ -519,16 +532,38 @@ function App() {
             )}
           </div>
           {category !== "New In" && (
-            <div className="filters">
-              {["All", ...categories.slice(1)].map((c) => (
-                <button
-                  key={c}
-                  aria-pressed={category === c}
-                  onClick={() => setCategory(c)}
-                >
-                  {c}
+            <div className="catalog-tools">
+              <div className="filters">
+                {["All", ...categories.slice(1)].map((c) => (
+                  <button
+                    key={c}
+                    aria-pressed={category === c}
+                    onClick={() => {
+                      setCategory(c);
+                      setFilters(clearFilters);
+                    }}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <div className="refine-tools">
+                <span aria-live="polite">
+                  {filtered.length} {filtered.length === 1 ? "piece" : "pieces"}
+                </span>
+                {filterCount > 0 && (
+                  <button
+                    className="underline"
+                    onClick={() => setFilters(clearFilters)}
+                  >
+                    Clear
+                  </button>
+                )}
+                <button onClick={() => setScreen("Filters")}>
+                  <SlidersHorizontal size={16} />
+                  Filters{filterCount ? " (" + filterCount + ")" : ""}
                 </button>
-              ))}
+              </div>
             </div>
           )}
           {loading || (
@@ -565,33 +600,9 @@ function App() {
             </div>
           )}
         </section>
-        <section className="atelier">
-          <div className="fabric">
-            <img
-              src="/images/detail-4.webp"
-              alt="Folded ivory silk"
-              loading="lazy"
-            />
-            <img
-              src="/images/detail-5.webp"
-              alt="Sculptural gold earring"
-              loading="lazy"
-            />
-          </div>
-          <div>
-            <div className="eyebrow">VÉRAINE　 /　 Atelier</div>
-            <h2>
-              Lookbook <i>Studio</i>
-            </h2>
-            <p>
-              Compose your own edit. Pair pieces, choose a cover and keep your
-              favourite looks together.
-            </p>
-            <button className="line-link" onClick={() => studio()}>
-              Create a look
-            </button>
-          </div>
-        </section>
+        {products.length > 0 && (
+          <Resort products={products} onOpen={detail} studio={studio} />
+        )}
         <section className="duo">
           {["Women", "Men"].map((name, i) => (
             <button key={name} onClick={() => shop(name)}>
@@ -609,8 +620,25 @@ function App() {
       </main>
       <footer>
         <div className="foot-nav">
+          <a
+            className="wordmark"
+            href="#"
+            onClick={() => setCategory("New In")}
+          >
+            VÉRAINE
+          </a>
           <nav>{nav}</nav>
           <nav>
+            <button
+              onClick={() =>
+                document
+                  .getElementById("shop-the-look")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+              disabled={!products.length}
+            >
+              Shop the outfit
+            </button>
             <button onClick={() => setScreen("My account")}>My account</button>
             <button onClick={() => studio()}>Lookbook Studio</button>
             <button onClick={() => setScreen("Store admin")}>
@@ -623,9 +651,6 @@ function App() {
             Back to top <ArrowUp size={16} />
           </button>
         </div>
-        <a className="wordmark" href="#">
-          VÉRAINE
-        </a>
         <div className="pair fine">
           <span>© 2026 VÉRAINE</span>
           <span>Concept store · Demo checkout only</span>
@@ -665,6 +690,16 @@ function App() {
             loading || (
               <>
                 {warning && <p role="alert">{warning}</p>}
+                {screen === "Filters" && (
+                  <Refine
+                    initial={filters}
+                    pieces={department}
+                    apply={(choice) => {
+                      setFilters(choice);
+                      close();
+                    }}
+                  />
+                )}
                 {screen === "My account" &&
                   (loadingUser ? (
                     <p>Loading…</p>
