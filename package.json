@@ -10,12 +10,13 @@
     "test": "node --test"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "24.x"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource/bodoni-moda": "^6.0.0",
     "@fontsource/cormorant-garamond": "^6.0.1",
+    "@vercel/blob": "^3.0.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

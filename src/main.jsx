@@ -21,37 +21,13 @@ import "@fontsource/cormorant-garamond/latin-400-italic.css";
 import "./style.css";
 
 const categories = ["New In", "Women", "Men", "Accessories"];
-const campaigns = [
-  {
-    image: "autumn",
-    title: "The Autumn",
-    accent: "Edit",
-    action: "Shop collection",
-    category: "All",
-    look: [1, 8, 5],
-    alt: "Oxblood leather trench styled with black sunglasses and gold earrings",
-  },
-  {
-    image: "como",
-    title: "Soft",
-    accent: "Structure",
-    action: "Shop men",
-    category: "Men",
-    look: [3],
-    alt: "Espresso suede blouson in golden light",
-  },
-  {
-    image: "lune",
-    title: "The Lune",
-    accent: "Bag",
-    action: "Shop accessories",
-    category: "Accessories",
-    look: [2],
-    alt: "The Lune shoulder bag in black leather",
-  },
-];
-const money = (value) => "₹" + value.toLocaleString("en-IN");
-const photo = (p) => "/images/" + p.id + ".webp";
+import { Campaign, FineArrow } from "./Campaign";
+import { money, photo, request } from "./api";
+import Studio from "./Studio";
+import Account from "./Account";
+import Admin from "./Admin";
+import Gallery, { detailPhoto } from "./Gallery";
+import { UserRound, Bookmark, LayoutGrid } from "lucide-react";
 const lineKey = (item) => item.id + "-" + item.size;
 
 function useSavedList(key) {
@@ -73,67 +49,6 @@ function useSavedList(key) {
   return [list, set];
 }
 
-function Campaign({ shop, showLook }) {
-  const [index, set] = useState(0);
-  const start = useRef(null);
-  const current = campaigns[index];
-  const step = (by) =>
-    set((i) => (i + by + campaigns.length) % campaigns.length);
-  return (
-    <section
-      aria-label="Seasonal campaigns"
-      className="campaign"
-      onTouchStart={(e) => (start.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        const delta = e.changedTouches[0].clientX - start.current;
-        if (Math.abs(delta) > 65) step(delta < 0 ? 1 : -1);
-      }}
-    >
-      {campaigns.map((c, i) => (
-        <img
-          key={c.image}
-          className={"cover " + c.image + (i === index ? " visible" : "")}
-          src={"/images/" + c.image + ".webp"}
-          alt={c.alt}
-          aria-hidden={index !== i}
-          fetchPriority={i ? "low" : "high"}
-        />
-      ))}
-      <div className="story" aria-live="polite">
-        <div className="eyebrow">Autumn / Winter 2026</div>
-        <h1 key={index}>
-          {current.title} <i>{current.accent}</i>
-        </h1>
-        <button className="cta" onClick={() => shop(current.category)}>
-          {current.action}
-          <ArrowRight size={19} />
-        </button>
-      </div>
-      <div className="controls">
-        <button aria-label="Previous campaign" onClick={() => step(-1)}>
-          <ArrowLeft size={19} />
-        </button>
-        <button aria-label="Next campaign" onClick={() => step(1)}>
-          <ArrowRight size={19} />
-        </button>
-        <div className="progress">
-          0{index + 1}
-          <div>
-            <span style={{ transform: "translateX(" + index * 100 + "%)" }} />
-          </div>
-          03
-        </div>
-      </div>
-      <button className="look" onClick={() => showLook(current.look)}>
-        <span>
-          <Plus size={17} />
-        </span>
-        {index === 0 ? "Shop the look" : "Shop the piece"}
-      </button>
-    </section>
-  );
-}
-
 function Drawer({ title, close, back, children }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -148,6 +63,15 @@ function Drawer({ title, close, back, children }) {
   return (
     <dialog
       ref={ref}
+      className={
+        title === "Lookbook Studio"
+          ? "studio-modal"
+          : title === "Store admin"
+            ? "admin-modal"
+            : title === "Product details"
+              ? "product-modal"
+              : ""
+      }
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
@@ -175,60 +99,73 @@ function Drawer({ title, close, back, children }) {
   );
 }
 
-function Detail({ p, save, add, bag }) {
+function Detail({ p, save, add, bag, styleLook }) {
   const [size, set] = useState(p.sizes.length === 1 ? p.sizes[0] : "");
   const [warn, setWarn] = useState(false);
-  const full = bag.some(
-    (item) => item.id === p.id && item.size === size && item.quantity >= 9,
-  );
+  const missing = p.stock === 0;
+  const full =
+    bag.filter((i) => i.id === p.id).reduce((n, i) => n + i.quantity, 0) >=
+      p.stock ||
+    bag.some(
+      (item) => item.id === p.id && item.size === size && item.quantity >= 9,
+    );
   return (
     <>
-      <div className="portrait">
-        <img src={photo(p)} alt={p.name} />
-        {save(p)}
+      <Gallery product={p} save={save} />
+      <div className="product-copy">
+        <div className="eyebrow">{p.category}　/　Resort 2027</div>
+        <div className="pair product-title">
+          <h3>{p.name}</h3>
+          <span>{money(p.price)}</span>
+        </div>
+        <div className="muted">
+          {p.color}
+          {p.stock > 0 && p.stock <= 5 ? " · Only " + p.stock + " left" : ""}
+        </div>
+        <p>{p.description}</p>
+        {p.sizes.length > 1 ? (
+          <>
+            <div className="eyebrow">Select size</div>
+            <div className="sizes">
+              {p.sizes.map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={s === size}
+                  onClick={() => {
+                    set(s);
+                    setWarn(false);
+                  }}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p>One size</p>
+        )}
+        {warn && <p role="alert">Choose a size to continue.</p>}
+        <button
+          className="cta dark"
+          disabled={full}
+          onClick={() => (size ? add(p, size) : setWarn(true))}
+        >
+          {missing ? "Sold out" : full ? "Bag limit reached" : "Add to bag"}
+          <ShoppingBag size={18} />
+        </button>
+        <button
+          className="account-link"
+          onClick={() => styleLook({ name: p.name, ids: [p.id] })}
+        >
+          Style in Lookbook Studio <Bookmark size={16} />
+        </button>
+        <details>
+          <summary>
+            Materials &amp; care <Plus size={17} />
+          </summary>
+          <p>{p.material}</p>
+        </details>
       </div>
-      <div className="pair product-title">
-        <h3>{p.name}</h3>
-        <span>{money(p.price)}</span>
-      </div>
-      <div className="muted">{p.color}</div>
-      <p>{p.description}</p>
-      {p.sizes.length > 1 ? (
-        <>
-          <div className="eyebrow">Select size</div>
-          <div className="sizes">
-            {p.sizes.map((s) => (
-              <button
-                key={s}
-                aria-pressed={s === size}
-                onClick={() => {
-                  set(s);
-                  setWarn(false);
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <p>One size</p>
-      )}
-      {warn && <p role="alert">Choose a size to continue.</p>}
-      <button
-        className="cta dark"
-        disabled={full}
-        onClick={() => (size ? add(p, size) : setWarn(true))}
-      >
-        {full ? "Bag limit reached" : "Add to bag"}
-        <ShoppingBag size={18} />
-      </button>
-      <details>
-        <summary>
-          Materials &amp; care <Plus size={17} />
-        </summary>
-        <p>{p.material}</p>
-      </details>
     </>
   );
 }
@@ -239,18 +176,81 @@ function App() {
   const [retry, setRetry] = useState(0);
   const [category, setCategory] = useState("New In");
   const [sort, setSort] = useState("");
-  const [screen, setScreen] = useState("");
+  const [screen, setScreen] = useState(() =>
+    location.hash === "#admin"
+      ? "Store admin"
+      : location.hash === "#studio"
+        ? "Lookbook Studio"
+        : location.hash === "#account"
+          ? "My account"
+          : "",
+  );
   const [previous, setPrevious] = useState("");
   const [look, setLook] = useState([]);
   const [selected, select] = useState(null);
   const [search, setSearch] = useState("");
-  const [saved, setSaved] = useSavedList("veraine-favourites");
+  const [localSaved, setSaved] = useSavedList("veraine-favourites");
+  const [user, setUser] = useState(null);
+  const [loadingUser, waitUser] = useState(true);
+  const [seed, setSeed] = useState(null);
+  const [warning, warn] = useState("");
+  const [saving, lock] = useState(false);
+  const saved = user?.wishlist ?? localSaved;
   const [cart, setCart] = useSavedList("veraine-bag");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState(0);
   const catalog = useRef();
   const searchBox = useRef();
+  useEffect(() => {
+    const scroll = () =>
+      document.documentElement.classList.toggle("past", scrollY > 40);
+    scroll();
+    window.addEventListener("scroll", scroll, { passive: true });
+    request("account")
+      .then((r) => setUser(r.user))
+      .catch(() => warn("Could not check your session."))
+      .finally(() => waitUser(false));
+    return () => window.removeEventListener("scroll", scroll);
+  }, []);
+  useEffect(() => {
+    if (!warning) return;
+    const t = setTimeout(() => warn(""), 4000);
+    return () => clearTimeout(t);
+  }, [warning]);
+  function studio(initial = null) {
+    setSeed(initial);
+    setScreen("Lookbook Studio");
+  }
+  function addLook(items) {
+    const next = bag.map((i) => ({ ...i }));
+    for (const item of items) {
+      const row = next.find((i) => lineKey(i) === lineKey(item));
+      if (row) row.quantity++;
+      else next.push({ ...item, quantity: 1 });
+      if (
+        row?.quantity > 9 ||
+        next
+          .filter((i) => i.id === item.id)
+          .reduce((n, i) => n + i.quantity, 0) > find(item.id).stock
+      )
+        return "Check stock and existing bag quantities.";
+    }
+    setCart(next);
+    setScreen("Shopping bag");
+  }
+  async function toggleFavourite(id, active) {
+    if (!user)
+      return setSaved(active ? saved.filter((i) => i !== id) : [...saved, id]);
+    lock(true);
+    try {
+      setUser((await request("account", "PATCH", { id, saved: !active })).user);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      lock(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -285,11 +285,10 @@ function App() {
     (sum, item) => sum + item.quantity * find(item.id).price,
     0,
   );
-  const filtered = products.filter(
-    (p, i) =>
-      category === "All" ||
-      (category === "New In" ? i < 4 : p.category === category),
-  );
+  const filtered =
+    category === "New In"
+      ? [4, 2, 3, 5].map(find).filter(Boolean)
+      : products.filter((p) => category === "All" || p.category === category);
   if (sort)
     filtered.sort((a, b) =>
       sort === "low" ? a.price - b.price : b.price - a.price,
@@ -302,6 +301,8 @@ function App() {
   );
   const close = () => {
     if (!pending) {
+      if (location.hash)
+        history.replaceState(null, "", location.pathname + location.search);
       setScreen("");
       setError("");
     }
@@ -311,7 +312,11 @@ function App() {
     setSort("");
     close();
     requestAnimationFrame(() =>
-      catalog.current.scrollIntoView({ behavior: "smooth" }),
+      catalog.current.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      }),
     );
   }
   function detail(p) {
@@ -339,21 +344,19 @@ function App() {
     setError("");
     setPending(true);
     try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: bag }),
-        signal: AbortSignal.timeout(12000),
+      const data = await request("checkout", "POST", {
+        items: bag,
+        save: !!user,
+        total,
       });
-      const data = await res.json();
-      if (!res.ok || data.total !== total || data.demo !== true) throw Error();
+      if (data.total !== total || !data.demo)
+        throw Error("Pricing changed. Please refresh your bag.");
+      if (data.user) setUser(data.user);
       setReceipt(data.total);
       setCart([]);
       setScreen("Confirmation");
-    } catch {
-      setError(
-        "Could not verify your bag. Please go back, check your items and try again.",
-      );
+    } catch (e) {
+      setError(e.message);
     } finally {
       setPending(false);
     }
@@ -367,11 +370,8 @@ function App() {
         aria-label={
           (active ? "Remove from" : "Add to") + " wishlist, " + p.name
         }
-        onClick={() =>
-          setSaved(
-            active ? saved.filter((id) => p.id !== id) : [...saved, p.id],
-          )
-        }
+        disabled={saving || loadingUser}
+        onClick={() => toggleFavourite(p.id, active)}
       >
         <Heart size={20} fill={active ? "currentColor" : "none"} />
       </button>
@@ -431,10 +431,15 @@ function App() {
   return (
     <>
       <header>
-        <nav>{nav}</nav>
+        <nav>
+          {nav}
+          <button onClick={() => studio()}>Lookbook</button>
+        </nav>
         <div className="mobile">
           <button aria-label="Menu" onClick={() => setScreen("Menu")}>
-            <Menu />
+            <svg width="24" height="20" stroke="currentColor">
+              <path d="M1 7H23M1 14H23" />
+            </svg>
           </button>
           <button aria-label="Search" onClick={openSearch}>
             <Search />
@@ -448,6 +453,13 @@ function App() {
             <Search />
           </button>
           <button
+            aria-label="My account"
+            className="identity"
+            onClick={() => setScreen("My account")}
+          >
+            {user ? <span>{user.name[0].toUpperCase()}</span> : <UserRound />}
+          </button>
+          <button
             className="wishlist"
             aria-label="Wishlist"
             onClick={() => setScreen("Wishlist")}
@@ -459,30 +471,37 @@ function App() {
             aria-label={"Shopping bag, " + count + " items"}
             onClick={() => setScreen("Shopping bag")}
           >
-            <ShoppingBag /> <span>({count})</span>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path d="M4 7h16l1 15H3L4 7ZM8 7V5a4 4 0 0 1 8 0v2" />
+            </svg>
+            {count > 0 && <span className="count">{count}</span>}
           </button>
         </div>
       </header>
       <main>
         <Campaign
           shop={shop}
-          showLook={(ids) => {
-            setLook(ids);
+          showLook={(campaign) => {
+            setLook(campaign);
             setScreen("Shop the look");
           }}
         />
         <section className="catalog" ref={catalog}>
           <div className="pair heading">
             <h2>
-              {category === "New In"
-                ? "New Arrivals"
-                : category === "All"
-                  ? "The Collection"
-                  : category}
+              {category === "New In" ? (
+                <>
+                  New <i>Arrivals</i>
+                </>
+              ) : category === "All" ? (
+                "The Collection"
+              ) : (
+                category
+              )}
             </h2>
             {category === "New In" ? (
               <button className="link" onClick={() => shop("All")}>
-                View all <ArrowRight size={18} />
+                View all <FineArrow />
               </button>
             ) : (
               <label className="sort">
@@ -519,6 +538,14 @@ function App() {
                   <button className="product" onClick={() => detail(p)}>
                     <div className="frame">
                       <img src={photo(p)} alt="" loading="lazy" />
+                      {detailPhoto(p) && (
+                        <img
+                          loading="lazy"
+                          className="alternate"
+                          src={detailPhoto(p)}
+                          alt=""
+                        />
+                      )}
                       <span className="quick">
                         Quick view <Plus size={15} />
                       </span>
@@ -527,7 +554,10 @@ function App() {
                       <span>{p.name}</span>
                       <span>{money(p.price)}</span>
                     </div>
-                    <small>{p.color}</small>
+                    <small>
+                      {p.color}
+                      {p.stock === 0 ? " · Sold out" : ""}
+                    </small>
                   </button>
                   {heart(p)}
                 </article>
@@ -535,41 +565,78 @@ function App() {
             </div>
           )}
         </section>
-        <section className="feature">
-          <img
-            src="/images/lune.webp"
-            alt="Lune bag on a marble plinth"
-            loading="lazy"
-          />
+        <section className="atelier">
+          <div className="fabric">
+            <img
+              src="/images/detail-4.webp"
+              alt="Folded ivory silk"
+              loading="lazy"
+            />
+            <img
+              src="/images/detail-5.webp"
+              alt="Sculptural gold earring"
+              loading="lazy"
+            />
+          </div>
           <div>
-            <div className="eyebrow">Accessories</div>
+            <div className="eyebrow">VÉRAINE　 /　 Atelier</div>
             <h2>
-              The Lune <i>Bag</i>
+              Lookbook <i>Studio</i>
             </h2>
-            <button
-              className="link"
-              onClick={() => (find(2) ? detail(find(2)) : shop("Accessories"))}
-            >
-              Discover the piece <ArrowRight size={19} />
+            <p>
+              Compose your own edit. Pair pieces, choose a cover and keep your
+              favourite looks together.
+            </p>
+            <button className="line-link" onClick={() => studio()}>
+              Create a look
             </button>
           </div>
         </section>
+        <section className="duo">
+          {["Women", "Men"].map((name, i) => (
+            <button key={name} onClick={() => shop(name)}>
+              <img
+                src={i ? "/images/coast.webp" : "/images/autumn.webp"}
+                loading="lazy"
+                alt=""
+              />
+              <span>
+                {name} <FineArrow />
+              </span>
+            </button>
+          ))}
+        </section>
       </main>
       <footer>
-        <a href="#" className="wordmark">
+        <div className="foot-nav">
+          <nav>{nav}</nav>
+          <nav>
+            <button onClick={() => setScreen("My account")}>My account</button>
+            <button onClick={() => studio()}>Lookbook Studio</button>
+            <button onClick={() => setScreen("Store admin")}>
+              Store admin
+            </button>
+          </nav>
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            Back to top <ArrowUp size={16} />
+          </button>
+        </div>
+        <a className="wordmark" href="#">
           VÉRAINE
         </a>
-        <nav>{nav}</nav>
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          Back to top <ArrowUp size={16} />
-        </button>
         <div className="pair fine">
           <span>© 2026 VÉRAINE</span>
           <span>Concept store · Demo checkout only</span>
           <span>India / INR ₹</span>
         </div>
       </footer>
-
+      {warning && !screen && (
+        <p className="toast" role="alert">
+          {warning}
+        </p>
+      )}
       {screen && (
         <Drawer
           key={screen}
@@ -585,10 +652,46 @@ function App() {
           }
         >
           {screen === "Menu" ? (
-            <div className="menu">{nav}</div>
+            <div className="menu">
+              {nav}
+              <button onClick={() => studio()}>Lookbook Studio</button>
+              <button onClick={() => setScreen("My account")}>
+                My account
+              </button>
+              <button onClick={() => setScreen("Wishlist")}>Wishlist</button>
+              <img src="/images/cove.webp" alt="Lune bag" />
+            </div>
           ) : (
             loading || (
               <>
+                {warning && <p role="alert">{warning}</p>}
+                {screen === "My account" &&
+                  (loadingUser ? (
+                    <p>Loading…</p>
+                  ) : (
+                    <Account
+                      user={user}
+                      products={products}
+                      onChange={setUser}
+                      open={(name) =>
+                        name === "Lookbook Studio" ? studio() : setScreen(name)
+                      }
+                    />
+                  ))}
+                {screen === "Lookbook Studio" && (
+                  <Studio
+                    products={products}
+                    initial={seed}
+                    user={user}
+                    addLook={addLook}
+                  />
+                )}
+                {screen === "Store admin" && (
+                  <Admin
+                    products={products}
+                    refresh={() => setRetry((r) => r + 1)}
+                  />
+                )}
                 {screen === "Search" && (
                   <>
                     <label className="search">
@@ -628,10 +731,35 @@ function App() {
                   (saved.some(find)
                     ? list(saved.map(find).filter(Boolean))
                     : empty("Your wishlist is empty."))}
-                {screen === "Shop the look" &&
-                  list(look.map(find).filter(Boolean))}
+                {screen === "Shop the look" && (
+                  <>
+                    <img
+                      className="look-photo"
+                      src={"/images/" + look.image + ".webp"}
+                      alt={look.alt}
+                    />
+                    {list(look.look.map(find).filter(Boolean))}
+                    <button
+                      className="cta dark"
+                      onClick={() =>
+                        studio({
+                          name: look.title + " " + look.accent,
+                          ids: look.look,
+                        })
+                      }
+                    >
+                      Customise look <ArrowRight size={17} />
+                    </button>
+                  </>
+                )}
                 {screen === "Product details" && (
-                  <Detail p={selected} save={heart} add={add} bag={bag} />
+                  <Detail
+                    styleLook={studio}
+                    p={selected}
+                    save={heart}
+                    add={add}
+                    bag={bag}
+                  />
                 )}
                 {(isBag || screen === "Checkout") &&
                   (bag.length ? (
@@ -664,7 +792,15 @@ function App() {
                                     {item.quantity}
                                     <button
                                       aria-label="Increase quantity"
-                                      disabled={item.quantity >= 9}
+                                      disabled={
+                                        item.quantity >= 9 ||
+                                        bag
+                                          .filter((i) => i.id === p.id)
+                                          .reduce(
+                                            (n, i) => n + i.quantity,
+                                            0,
+                                          ) >= p.stock
+                                      }
                                       onClick={() =>
                                         update(item, item.quantity + 1)
                                       }
@@ -687,6 +823,14 @@ function App() {
                         );
                       })}
                       <div className="summary">
+                        {!user && (
+                          <button
+                            className="underline"
+                            onClick={() => setScreen("My account")}
+                          >
+                            Sign in for order history
+                          </button>
+                        )}
                         <div className="pair">
                           <h3>Total</h3>
                           <span>{money(total)}</span>
@@ -727,9 +871,17 @@ function App() {
                   <div className="empty">
                     <Check />
                     <h3>Demo checkout complete</h3>
+                    {user && (
+                      <button
+                        className="underline"
+                        onClick={() => setScreen("My account")}
+                      >
+                        View account
+                      </button>
+                    )}
                     <p>
-                      We verified your total of {money(receipt)}. No order was
-                      placed or payment taken.
+                      We verified your total of {money(receipt)}. No payment was
+                      taken.
                     </p>
                     <button className="cta dark" onClick={() => shop("All")}>
                       Return to collection

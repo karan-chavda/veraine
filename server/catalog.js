@@ -96,13 +96,14 @@ export const products = [
   },
 ];
 
-export function quote(items) {
+export function quote(items, inventory = products) {
   if (!Array.isArray(items) || items.length === 0 || items.length > 32)
     return null;
   const seen = new Set();
+  const quantities = new Map();
   let total = 0;
   for (const item of items) {
-    const product = products.find((p) => p.id === item?.id);
+    const product = inventory.find((p) => p.id === item?.id);
     if (
       !product ||
       !product.sizes.includes(item.size) ||
@@ -114,6 +115,9 @@ export function quote(items) {
     const key = item.id + "-" + item.size;
     if (seen.has(key)) return null;
     seen.add(key);
+    const units = (quantities.get(item.id) ?? 0) + item.quantity;
+    if (units > product.stock) return null;
+    quantities.set(item.id, units);
     total += product.price * item.quantity;
   }
   return { total, currency: "INR", demo: true };
