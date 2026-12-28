@@ -1,5 +1,7 @@
 # VÉRAINE
 
+[Visit the live storefront](https://veraine-xi.vercel.app/) · [Explore the catalog API](https://veraine-xi.vercel.app/api/products)
+
 **Autumn / Winter 2026** · A fashion storefront built with React, Vite and Node.js on Vercel.
 
 ![VÉRAINE campaign featuring the Siena trench](public/images/autumn.webp)
